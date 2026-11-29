@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import log_loss
+from sklearn.metrics import confusion_matrix, log_loss
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -58,7 +58,7 @@ class TeamHistory:
         self.form[away].append(-goal_difference)
 
 
-def read_results(paths):
+def read_results(paths, include_scores=False):
     results = {}
     for path in paths:
         with path.open(encoding="utf-8-sig", newline="") as handle:
@@ -70,12 +70,13 @@ def read_results(paths):
                               int(month), int(day))
                 home = team_key(row["HomeTeam"])
                 away = team_key(row["AwayTeam"])
-                results[played, home, away] = int(row["FTHG"]) - int(row["FTAG"])
-    return [(played, home, away, margin)
-            for (played, home, away), margin in sorted(results.items())]
+                results[played, home, away] = (int(row["FTHG"]), int(row["FTAG"]))
+    return [(played, home, away, *scores) if include_scores else
+            (played, home, away, scores[0] - scores[1])
+            for (played, home, away), scores in sorted(results.items())]
 
 
-def fit_model(results, progress=None):
+def fit_model(results, progress=None, diagnostics=None):
     history = TeamHistory()
     features, labels = [], []
     for _, home, away, margin in results:
@@ -120,6 +121,41 @@ def fit_model(results, progress=None):
     frequencies = [labels[:split].count(label) / split for label in model.classes_]
     baseline = log_loss(labels[split:], [frequencies] * (len(labels) - split),
                         labels=model.classes_)
+
+    if diagnostics is not None:
+        actual = labels[split:]
+        outcomes = list(model.classes_)
+        predicted = model.predict(features[split:])
+        estimator = model.named_steps["logisticregression"]
+        calibration, months = defaultdict(list), defaultdict(list)
+        for (played, *_), label, row in zip(results[split:], actual, predictions):
+            months[played.strftime("%Y-%m")].append((label, row))
+            for outcome, probability in zip(outcomes, row):
+                interval = min(int(probability * 5), 4)
+                calibration[outcome, interval].append((probability, label == outcome))
+        diagnostics.update(
+            holdout_matches=len(actual), cutoff=cutoff.isoformat(), outcomes=outcomes,
+            log_loss=score, baseline_log_loss=baseline,
+            accuracy=sum(bool(a == b) for a, b in zip(actual, predicted)) / len(actual),
+            brier=sum(sum((p - (label == outcome)) ** 2 for p, outcome in zip(row, outcomes))
+                      for row, label in zip(predictions, actual)) / len(actual),
+            confusion_matrix=confusion_matrix(actual, predicted, labels=outcomes).tolist(),
+            coefficients=[
+                dict(outcome=label, elo_difference=float(weights[0]),
+                     home_form=float(weights[1]), away_form=float(weights[2]),
+                     intercept=float(intercept))
+                for label, weights, intercept in zip(outcomes, estimator.coef_, estimator.intercept_)
+            ],
+            calibration=[dict(outcome=label, predicted=sum(p for p, _ in rows) / len(rows),
+                              observed=sum(hit for _, hit in rows) / len(rows), count=len(rows))
+                         for (label, _), rows in sorted(calibration.items())],
+            validation_trend=[
+                dict(month=month, matches=len(rows),
+                     log_loss=log_loss([label for label, _ in rows], [row for _, row in rows],
+                                       labels=outcomes))
+                for month, rows in sorted(months.items())
+            ],
+        )
 
     # After evaluation, retrain on all available results for live forecasts.
     model.fit(features, labels)

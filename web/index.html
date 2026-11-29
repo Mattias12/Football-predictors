@@ -1,18 +1,81 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Football Predictor</title><link rel="stylesheet" href="/dashboard.css"><script defer src="/dashboard.js"></script></head>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Football Predictor</title>
+<link rel="stylesheet" href="/dashboard.css">
+<script defer src="/dashboard.js"></script>
+</head>
 <body><main>
-<header><div><p class="league">PREMIER LEAGUE</p><h1>Football Predictor</h1></div>
-<div class="actions"><button id="demo">Load demo</button><button id="live">Pull data</button><button id="predict" disabled>Generate predictions</button></div></header>
+<header>
+  <div><p class="league">PREMIER LEAGUE</p><h1>Football Predictor</h1></div>
+  <div class="actions"><button id="demo">Load demo</button><button id="live">Pull data</button><button id="predict" disabled>Generate predictions</button></div>
+</header>
 <p id="status" role="status">Load live data or try the demo.</p>
-<div class="grid">
-<section><h2>Team ratings</h2><label for="teams">Team</label><select id="teams" disabled></select>
-<p id="elo" class="metric"></p><canvas id="elo-chart" height="160" role="img" aria-label="Team Elo history"></canvas>
-<h3>Recent results</h3><ul id="recent"></ul></section>
-<section><h2>Model training</h2><p class="muted">Validation log loss · lower is better</p>
-<canvas id="loss-chart" height="240" role="img" aria-label="Validation log loss by solver iteration"></canvas>
-<p id="model-status" role="status">Generate predictions to watch the training checkpoints.</p></section>
+<div class="workspace">
+  <nav aria-label="Dashboard">
+    <button type="button" data-view="overview" aria-current="page">Predictions</button>
+    <button type="button" data-view="team-view">Teams</button>
+    <button type="button" data-view="model-view">Model diagnostics</button>
+    <button type="button" data-view="settings">Settings</button>
+  </nav>
+  <div class="views">
+    <div id="overview">
+      <section class="predictions"><h2>Upcoming fixtures</h2><div id="fixtures" class="fixture-grid"></div></section>
+    </div>
+    <div id="team-view" hidden>
+      <section>
+        <h2>Team performance</h2>
+        <label for="teams">Team</label><select id="teams" disabled></select>
+        <p id="elo" class="metric"></p>
+        <canvas id="elo-chart" height="190" role="img" aria-label="Team Elo history"></canvas>
+        <h3>Match history</h3><div id="recent" class="table-scroll"></div>
+      </section>
+      <section>
+        <h2>Club and squad</h2>
+        <button id="profile-refresh" disabled>Load club and squad</button>
+        <p id="team-status" role="status"></p><div id="club"></div><div id="squad" class="table-scroll"></div>
+      </section>
+      <section>
+        <h2>Goals forecast</h2>
+        <label for="horizon">Upcoming matches</label>
+        <select id="horizon"><option>3</option><option selected>5</option><option>10</option></select>
+        <button id="forecast-refresh" disabled>Forecast goals</button>
+        <p id="forecast-status" role="status"></p>
+        <h3>Historical goals</h3>
+        <canvas id="goal-trend" height="190" role="img" aria-label="Goals scored and conceded by match"></canvas>
+        <canvas id="forecast-chart" height="190" role="img" aria-label="Forecast goals scored and conceded" hidden></canvas>
+        <div id="forecast-values" class="table-scroll"></div>
+      </section>
+    </div>
+    <div id="model-view" hidden>
+      <section>
+        <h2>Model training</h2><p class="muted">Validation log loss · lower is better</p>
+        <canvas id="loss-chart" height="240" role="img" aria-label="Validation log loss by solver iteration"></canvas>
+        <p id="model-status" role="status">Generate predictions to watch the training checkpoints.</p>
+      </section>
+      <section><h2>Logistic regression diagnostics</h2><div id="diagnostics"></div></section>
+    </div>
+    <div id="settings" hidden>
+      <section>
+        <h2>Data settings</h2>
+        <form id="settings-form">
+          <label for="football-token">Football-data.org API token</label>
+          <input id="football-token" type="password" autocomplete="off" spellcheck="false">
+          <label for="odds-key">The Odds API key</label>
+          <input id="odds-key" type="password" autocomplete="off" spellcheck="false">
+          <p class="muted">Keys entered here stay in this page session. Leave a field blank to use the server’s configured key.</p>
+          <label for="seasons">Historical seasons</label>
+          <select id="seasons"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select>
+          <label for="regions">Bookmaker region</label>
+          <select id="regions"><option value="uk">UK</option><option value="eu">Europe</option><option value="us">US</option><option value="au">Australia</option></select>
+          <button type="submit">Apply settings</button>
+          <button type="button" id="clear-keys">Clear session keys</button>
+        </form>
+        <p id="settings-status" role="status"></p>
+      </section>
+    </div>
+  </div>
 </div>
-<section class="predictions"><h2>Upcoming fixtures</h2><div id="fixtures" class="fixture-grid"></div></section>
 </main></body></html>
