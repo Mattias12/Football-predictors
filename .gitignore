@@ -1,0 +1,21 @@
+# Local environment variables and credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+.envrc
+/secrets/
+credentials.json
+secrets.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python local files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
