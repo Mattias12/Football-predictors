@@ -1,18 +1,18 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Football Predictor</title><link rel="stylesheet" href="/dashboard.css"><script defer src="/dashboard.js"></script></head>
+<title>Football Predictor</title><link rel="stylesheet" href="./dashboard.css"><script defer src="./dashboard.js"></script></head>
 <body><main>
 <header><div><p class="league">PREMIER LEAGUE</p><h1>Football Predictor</h1></div>
-<div class="actions"><button id="demo">Load demo</button><button id="live">Pull data</button><button id="predict" disabled>Generate predictions</button></div></header>
-<p id="status" role="status">Load live data or try the demo.</p>
+<div class="actions"><button id="demo">Load demo</button><button id="predict" disabled>Replay predictions</button></div></header>
+<p class="muted">Synthetic data and a recorded training run. <a href="https://github.com/Mattias12/Football-predictors#run-it">Run locally for live data</a>.</p><p id="status" role="status">Public demo with synthetic results and odds. The chart replays a recorded Python training run.</p>
 <div class="grid">
 <section><h2>Team ratings</h2><label for="teams">Team</label><select id="teams" disabled></select>
 <p id="elo" class="metric"></p><canvas id="elo-chart" height="160" role="img" aria-label="Team Elo history"></canvas>
 <h3>Recent results</h3><ul id="recent"></ul></section>
 <section><h2>Model training</h2><p class="muted">Validation log loss · lower is better</p>
 <canvas id="loss-chart" height="240" role="img" aria-label="Validation log loss by solver iteration"></canvas>
-<p id="model-status" role="status">Generate predictions to watch the training checkpoints.</p></section>
+<p id="model-status" role="status">Replay predictions to watch the training checkpoints.</p></section>
 </div>
 <section class="predictions"><h2>Upcoming fixtures</h2><div id="fixtures" class="fixture-grid"></div></section>
 </main></body></html>

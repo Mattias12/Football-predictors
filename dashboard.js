@@ -131,14 +131,14 @@ function onEvent(event) {
     renderTeam();
     trace = [];
     drawLoss();
-    get("model-status").textContent = "Generate predictions to watch the training checkpoints.";
+    get("model-status").textContent = "Replay predictions to view the training checkpoints.";
     renderFixtures(event.fixtures_list.map(([kickoff, home, away]) => ({kickoff, home, away})));
     get("status").textContent = [event.matches + " results · " + event.fixtures + " fixtures", ...event.warnings].join(" | ");
   }
   if (event.event === "progress") {
     trace.push([event.step, event.loss]);
     drawLoss();
-    get("model-status").textContent = "Iteration " + event.step + " · log loss " + event.loss.toFixed(3);
+    get("model-status").textContent = "Recorded iteration " + event.step + " · log loss " + event.loss.toFixed(3);
   }
   if (event.event === "predictions") {
     get("model-status").textContent = event.summary;
@@ -146,45 +146,33 @@ function onEvent(event) {
   }
 }
 
-async function run(path) {
-  const predict = path === "/predict";
-  if (predict) {
-    trace = [];
-    drawLoss();
-    get("model-status").textContent = "Training…";
-  }
-  const status = get("status"), previous = status.textContent;
-  if (!predict) status.textContent = "Loading results and fixtures…";
-  get("demo").disabled = get("live").disabled = get("predict").disabled = true;
+async function run(replay) {
+  get("demo").disabled = get("predict").disabled = true;
   try {
-    const response = await fetch(path, {method: "POST"});
-    if (!response.ok || !response.body) throw new Error("The local server could not start the request.");
-    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-    let pending = "";
-    let complete = false;
-    for (;;) {
-      const {value, done} = await reader.read();
-      if (done) break;
-      const lines = (pending + value).split("\n");
-      pending = lines.pop();
-      for (const line of lines) {
-        const event = JSON.parse(line);
+    const response = await fetch("./demo.json");
+    if (!response.ok) throw new Error("Demo data could not be loaded.");
+    const demo = await response.json();
+    if (replay) {
+      trace = [];
+      drawLoss();
+      for (const event of demo.replay) {
         onEvent(event);
-        complete ||= event.event === (predict ? "predictions" : "data");
+        if (event.event === "progress" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          await new Promise(resolve => setTimeout(resolve, 160));
+        }
       }
+    } else {
+      onEvent(demo.data);
     }
-    if (!complete) throw new Error("The connection ended before the request completed.");
   } catch (error) {
-    if (predict) get("model-status").textContent = error.message;
-    else status.textContent = error.message + " | " + previous;
+    get("status").textContent = error.message;
   } finally {
-    get("demo").disabled = get("live").disabled = false;
+    get("demo").disabled = false;
     get("predict").disabled = !loaded;
   }
 }
 
 get("teams").addEventListener("change", renderTeam);
-get("live").addEventListener("click", () => run("/data/live"));
-get("demo").addEventListener("click", () => run("/data/demo"));
-get("predict").addEventListener("click", () => run("/predict"));
+get("demo").addEventListener("click", () => run(false));
+get("predict").addEventListener("click", () => run(true));
 window.addEventListener("resize", () => { drawLoss(); renderTeam(); });
